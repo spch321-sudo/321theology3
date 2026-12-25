@@ -844,6 +844,7 @@ function vToday(){
       : `有 <b>${dl.length}</b> 句在等你。每一句大約十五秒。`}</p>
     <div class="btnrow"><button class="btn pri" onclick="startReview()">開始複習</button></div></div>`;
 
+  if (typeof tmHome === 'function') h += tmHome();
   const tv = m.memoryVerse;
   h += `<div class="card"><p class="eyebrow">今日金句</p>
     <p style="font-family:var(--serif);font-size:1.05em;line-height:1.75;margin:0">${esc(tv ? tv.text : (m.oneLineTruth||''))}</p>
@@ -983,11 +984,12 @@ function renderLesson(L0){
       <small style="margin:8px 0 0">大字、計時、一題一頁、帶領提醒自動出現</small></button>`;
   }
 
-  h += '<div class="body" id="lbody">';
+  if (CUR.depth === 'mem' && typeof tmCell === 'function') h += tmCell(L);   /* mem1225：記憶分頁放在 #lbody 外面，不被畫線與朗讀處理 */
+  h += '<div class="body" id="lbody"' + (CUR.depth === 'mem' ? ' style="display:none"' : '') + '>';
   {
     const e0 = ENC.lessons[L.id] || {};
     const hasEnFor = dd => dd==='full' ? !!e0.full : dd==='core8' ? !!e0.core8 : dd==='live4' ? !!e0.live4 : dd==='card' ? !!e0.cardData : dd==='sermon' ? !!e0.sermon : false;
-    const enOK = lang() !== 'en' || hasEnFor(CUR.depth);
+    const enOK = lang() !== 'en' || CUR.depth === 'mem' || hasEnFor(CUR.depth);
     const EDNAME = { full:'Teacher Edition', core8:'Student Edition', live4:'Small-Group Edition', card:'Teach-Back Card', sermon:'Sermon Manuscript' };
     if (!enOK) {
       const others = ['full','core8','live4','card','sermon'].filter(dd => dd!==CUR.depth && hasEnFor(dd)).map(dd=>EDNAME[dd]);
@@ -1003,7 +1005,7 @@ function renderLesson(L0){
       h += cardHTML(L) + `<div class="btnrow" style="margin:0 0 6px">
       <button class="btn pri" onclick="makeImage('${L.id}')">做成圖卡，傳給一個人</button></div>`;
     } else {
-      h += L.views[CUR.depth] || '<p class="muted">本課此版本尚未提供。</p>';
+      h += CUR.depth === 'mem' ? '' : (L.views[CUR.depth] || '<p class="muted">本課此版本尚未提供。</p>');
     }
   }
   h += '</div>';
@@ -1011,6 +1013,8 @@ function renderLesson(L0){
   // 固定結尾語（強制）
   if (L.parts.closing) h += `<div class="card" style="background:#F2EFE7;border-style:dashed">
     <p class="eyebrow">本課的限度 · 不得略過</p><div class="body">${lang()==='en' ? EN_CLOSING : L.parts.closing}</div></div>`;
+
+  if (CUR.depth !== 'mem' && typeof tmTeaser === 'function') h += tmTeaser(L);
 
   // 八大步驟
   h += `<hr class="sep"><div class="sect"><p class="eyebrow">八大步驟 · 學習引擎</p>
@@ -1064,7 +1068,7 @@ function renderLesson(L0){
 }
 function setDepth(d){
   if (SPK.on) stopSpeak();                        // 換一本，內容整個不同，先停
-  CUR.depth = d; S.settings.depth = d; save();
+  CUR.depth = d; if (d !== 'mem') S.settings.depth = d; save();   /* mem1225：記憶分頁不當作預設版本 */
   const L = CACHE[CUR.lesson];
   if (!L) return getLesson(CUR.lesson).then(x => { renderLesson(x); window.scrollTo(0,0); });
   renderLesson(L); window.scrollTo(0,0);
@@ -3474,6 +3478,7 @@ function spkPlay(k){
 const DL = { on:false, done:0, total:0, id:null, stop:false };
 function dlRender(){
   const el = $('#dlrow'); if (!el) return;
+  if (CUR.depth === 'mem'){ el.style.display = 'none'; return; }
   const pct = DL.total ? Math.round(DL.done / DL.total * 100) : 0;
   el.innerHTML = DL.on
     ? `<button class="on" onclick="dlCancel()">停止下載</button>
@@ -8319,7 +8324,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script src="cpar.js?v=g321theo3-v1.5-co1-gp1103-au1103-xz1103-xzm1103-md1104-rf1105-cs1109-xj1205-st1205-pn1220-bg1221h-sp1222-pn1222-xc1224"></script>
+<script src="cpar.js?v=g321theo3-v1.5-co1-gp1103-au1103-xz1103-xzm1103-md1104-rf1105-cs1109-xj1205-st1205-pn1220-bg1221h-sp1222-pn1222-xc1224-mem1225-ch1225"></script>
+<script src="chat321.js?v=ch1225"></script>
+<script src="mem321.js?v=mem1225"></script>
 <script src="bgm321.js?v=bg1221h-sp1222"></script>
 </body>
 </html>
